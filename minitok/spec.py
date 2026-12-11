@@ -86,5 +86,69 @@ def load_spec(source: str | Path) -> TokenSpec:
     Returns a TokenSpec preserving the declared order (order defines
     priority for maximal-munch tie-breaking: earlier = higher priority).
     """
-    # TODO(PART A1): implement
-    raise NotImplementedError("load_spec is not implemented yet (Part A1)")
+    if isinstance(source, Path):
+        path = source
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            raise
+        except UnicodeDecodeError as exc:
+            raise SpecError(f"invalid UTF-8 in token specification: {exc}") from exc
+    elif isinstance(source, str):
+        if source.strip().startswith("{"):
+            text = source
+        else:
+            try:
+                text = Path(source).read_text(encoding="utf-8")
+            except UnicodeDecodeError as exc:
+                raise SpecError(f"invalid UTF-8 in token specification: {exc}") from exc
+    else:
+        raise SpecError("token specification source must be a path or JSON string")
+
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SpecError(
+            f"malformed JSON in token specification at line {exc.lineno}, "
+            f"column {exc.colno}: {exc.msg}"
+        ) from exc
+
+    if not isinstance(data, dict):
+        raise SpecError("token specification must be a JSON object")
+
+    raw_tokens = data.get("tokens")
+    if not isinstance(raw_tokens, list) or not raw_tokens:
+        raise SpecError('token specification must contain a non-empty "tokens" list')
+
+    tokens: list[TokenClass] = []
+    names: set[str] = set()
+    for index, raw in enumerate(raw_tokens):
+        if not isinstance(raw, dict):
+            raise SpecError(f'token at index {index} must be a JSON object')
+
+        name = raw.get("name")
+        regex = raw.get("regex")
+        skip = raw.get("skip")
+
+        if not isinstance(name, str) or not name:
+            raise SpecError(f'token at index {index} must have a non-empty string "name"')
+        if name in names:
+            raise SpecError(f'duplicate token name: "{name}"')
+        if not isinstance(regex, str) or regex == "":
+            raise SpecError(f'token "{name}" must have a non-empty string "regex"')
+        if not isinstance(skip, bool):
+            raise SpecError(f'token "{name}" must have a boolean "skip"')
+
+        from .regex_compiler import RegexSyntaxError, compile_regex
+
+        try:
+            nfa = compile_regex(regex)
+        except RegexSyntaxError as exc:
+            raise SpecError(f'invalid regex for token "{name}": {exc}') from exc
+        if nfa.simulate(""):
+            raise SpecError(f'token "{name}" regex can match the empty string')
+
+        names.add(name)
+        tokens.append(TokenClass(name=name, regex=regex, skip=skip))
+
+    return TokenSpec(tokens=tokens)

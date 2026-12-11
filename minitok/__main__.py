@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
         with open(input_path, encoding="utf-8") as fh:
             text = fh.read()
         tokens = scan(dfa, spec, text)
-    except (SpecError, OSError) as exc:
+    except (SpecError, OSError, UnicodeDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except ScanError as exc:

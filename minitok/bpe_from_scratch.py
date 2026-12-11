@@ -23,15 +23,55 @@ from __future__ import annotations
 
 
 def train_bpe(corpus: str, num_merges: int) -> list[tuple[str, str]]:
-    # TODO(BONUS): implement
-    raise NotImplementedError("train_bpe is not implemented yet (bonus)")
+    if num_merges < 0:
+        raise ValueError("num_merges must be non-negative")
+    if not corpus or num_merges == 0:
+        return []
+
+    symbols = list(corpus)
+    merges: list[tuple[str, str]] = []
+
+    for _ in range(num_merges):
+        counts: dict[tuple[str, str], int] = {}
+        for left, right in zip(symbols, symbols[1:]):
+            counts[(left, right)] = counts.get((left, right), 0) + 1
+        if not counts:
+            break
+
+        pair = min(counts, key=lambda candidate: (-counts[candidate], candidate))
+        merges.append(pair)
+
+        merged: list[str] = []
+        index = 0
+        while index < len(symbols):
+            if index + 1 < len(symbols) and (symbols[index], symbols[index + 1]) == pair:
+                merged.append(symbols[index] + symbols[index + 1])
+                index += 2
+            else:
+                merged.append(symbols[index])
+                index += 1
+        symbols = merged
+
+    return merges
 
 
 def encode(text: str, merges: list[tuple[str, str]]) -> list[str]:
-    # TODO(BONUS): implement
-    raise NotImplementedError("encode is not implemented yet (bonus)")
+    symbols = list(text)
+
+    for left, right in merges:
+        merged: list[str] = []
+        index = 0
+        while index < len(symbols):
+            if index + 1 < len(symbols) and (symbols[index], symbols[index + 1]) == (left, right):
+                merged.append(left + right)
+                index += 2
+            else:
+                merged.append(symbols[index])
+                index += 1
+        symbols = merged
+
+    return symbols
 
 
 def decode(tokens: list[str]) -> str:
-    # TODO(BONUS): implement
-    raise NotImplementedError("decode is not implemented yet (bonus)")
+    return "".join(tokens)
