@@ -130,3 +130,10 @@ Partial bonus is not awarded; the gate is all-or-nothing.
    run at least once (even if red).
 2. **Final submission:** the last push before the deadline announced on
    Blackboard is graded.
+
+## Implementation notes
+
+- Added token specification loading and validation.
+- Implemented regex parsing, Thompson NFA construction, DFA determinization,
+  accept-priority handling, maximal-munch scanning, and the CLI.
+- Implemented the standard-library scratch BPE training, encoding, and decoding bonus.
